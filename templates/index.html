@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Clothing Reseller AI</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f2f5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 30px 16px;
+    }
+
+    h1 { font-size: 2rem; margin-bottom: 6px; color: #1a1a2e; }
+    .subtitle { color: #666; margin-bottom: 30px; font-size: 0.95rem; }
+
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 28px;
+      width: 100%;
+      max-width: 640px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+      margin-bottom: 24px;
+    }
+
+    .upload-area {
+      border: 2px dashed #c0c0c0;
+      border-radius: 12px;
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: #fafafa;
+    }
+
+    .upload-area:hover, .upload-area.dragover {
+      border-color: #6c63ff;
+      background: #f5f4ff;
+    }
+
+    .upload-area p { color: #888; margin-top: 8px; font-size: 0.85rem; }
+    input[type="file"] { display: none; }
+
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .preview-wrap {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      aspect-ratio: 1;
+      background: #f0f0f0;
+    }
+
+    .preview-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .preview-wrap .remove-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: rgba(0,0,0,0.6);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      margin: 0;
+    }
+
+    .btn-row { display: flex; gap: 10px; margin-top: 16px; }
+
+    button.primary {
+      flex: 1;
+      padding: 14px;
+      background: #6c63ff;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    button.primary:hover { background: #5a52d5; }
+    button.primary:disabled { background: #aaa; cursor: not-allowed; }
+
+    button.secondary {
+      padding: 14px 20px;
+      background: #f0f2f5;
+      color: #444;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    button.secondary:hover { background: #e0e0e0; }
+
+    .spinner { display: none; text-align: center; color: #6c63ff; margin-top: 10px; font-size: 0.9rem; }
+
+    #results { display: none; }
+
+    .result-section { margin-bottom: 18px; }
+
+    .result-section label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #999;
+      margin-bottom: 4px;
+    }
+
+    .result-section .value { font-size: 1rem; color: #1a1a2e; font-weight: 500; }
+
+    .price-badge {
+      display: inline-block;
+      background: #e8f5e9;
+      color: #2e7d32;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+
+    .platform-badge {
+      display: inline-block;
+      background: #ede7f6;
+      color: #512da8;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+
+    .condition-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-weight: 600; font-size: 0.9rem; }
+    .condition-Excellent { background: #e8f5e9; color: #2e7d32; }
+    .condition-Good { background: #e3f2fd; color: #1565c0; }
+    .condition-Fair { background: #fff8e1; color: #f57f17; }
+    .condition-Poor { background: #fce4ec; color: #c62828; }
+
+    .features-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+
+    .feature-tag {
+      background: #f0f2f5;
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 0.85rem;
+      color: #444;
+    }
+
+    .listing-box {
+      background: #f8f9fa;
+      border-left: 4px solid #6c63ff;
+      padding: 14px;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.95rem;
+      line-height: 1.6;
+      color: #333;
+    }
+
+    .copy-row { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+
+    .copy-btn {
+      padding: 8px 16px;
+      font-size: 0.85rem;
+      background: #f0f2f5;
+      color: #444;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .copy-btn:hover { background: #e0e0e0; }
+
+    .ebay-btn {
+      padding: 8px 16px;
+      font-size: 0.85rem;
+      background: #e6f0ff;
+      color: #1a56db;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .ebay-btn:hover { background: #cce0ff; }
+
+    .error-msg {
+      background: #fce4ec;
+      color: #c62828;
+      padding: 14px;
+      border-radius: 10px;
+      margin-top: 16px;
+      display: none;
+    }
+
+    .photo-count { font-size: 0.85rem; color: #888; margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+  <h1>🧥 Reseller AI</h1>
+  <p class="subtitle">Upload photos — get a listing ready to post in seconds</p>
+
+  <div class="card">
+    <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+      <div style="font-size: 2.5rem;">📸</div>
+      <strong>Click to upload or drag & drop</strong>
+      <p>Add multiple photos for better accuracy — front, back, tags, details</p>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" multiple onchange="handleFiles(this.files)"/>
+
+    <div class="preview-grid" id="previewGrid"></div>
+    <div class="photo-count" id="photoCount"></div>
+
+    <div class="btn-row">
+      <button class="primary" id="analyzeBtn" onclick="analyze()" disabled>Analyze Item</button>
+      <button class="secondary" onclick="resetAll()">New Item</button>
+    </div>
+    <div class="spinner" id="spinner">🔍 Analyzing with AI...</div>
+    <div class="error-msg" id="errorMsg"></div>
+  </div>
+
+  <div class="card" id="results">
+    <h2 style="margin-bottom:20px; color:#1a1a2e;">Listing Details</h2>
+
+    <div class="result-section">
+      <label>Item</label>
+      <div class="value" id="res-item"></div>
+    </div>
+
+    <div class="result-section">
+      <label>Brand</label>
+      <div class="value" id="res-brand"></div>
+    </div>
+
+    <div class="result-section">
+      <label>Condition</label>
+      <div id="res-condition"></div>
+    </div>
+
+    <div class="result-section">
+      <label>Features</label>
+      <div class="features-list" id="res-features"></div>
+    </div>
+
+    <div class="result-section">
+      <label>Suggested Price</label>
+      <div class="price-badge" id="res-price"></div>
+    </div>
+
+    <div class="result-section">
+      <label>Best Platform</label>
+      <div class="platform-badge" id="res-platform"></div>
+    </div>
+
+    <div class="result-section">
+      <label>Listing Title</label>
+      <div class="value" id="res-title" style="font-weight:600;"></div>
+    </div>
+
+    <div class="result-section">
+      <label>Ready-to-Post Description</label>
+      <div class="listing-box" id="res-description"></div>
+      <div class="copy-row">
+        <button class="copy-btn" onclick="copyDescription()">📋 Copy Description</button>
+        <button class="copy-btn" onclick="copyTitle()">📋 Copy Title</button>
+        <button class="ebay-btn" onclick="copyForEbay()">📋 Copy Full eBay Listing</button>
+      </div>
+      <button class="list-ebay-btn" id="listEbayBtn" onclick="listOnEbay()" style="margin-top:12px; width:100%; padding:14px; background:#e53238; color:white; border:none; border-radius:10px; font-size:1rem; font-weight:700; cursor:pointer;">
+        🛒 Auto-Draft on eBay
+      </button>
+    </div>
+
+    <div class="btn-row" style="margin-top:10px;">
+      <button class="secondary" style="width:100%;" onclick="resetAll()">New Item →</button>
+    </div>
+  </div>
+
+  <script>
+    let selectedFiles = [];
+
+    const uploadArea = document.getElementById('uploadArea');
+
+    uploadArea.addEventListener('dragover', e => {
+      e.preventDefault();
+      uploadArea.classList.add('dragover');
+    });
+
+    uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+
+    uploadArea.addEventListener('drop', e => {
+      e.preventDefault();
+      uploadArea.classList.remove('dragover');
+      if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+    });
+
+    function handleFiles(files) {
+      for (const file of files) {
+        if (!file.type.startsWith('image/')) continue;
+        selectedFiles.push(file);
+        addPreview(file, selectedFiles.length - 1);
+      }
+      updateCount();
+      document.getElementById('analyzeBtn').disabled = selectedFiles.length === 0;
+      document.getElementById('results').style.display = 'none';
+      document.getElementById('errorMsg').style.display = 'none';
+    }
+
+    function addPreview(file, index) {
+      const grid = document.getElementById('previewGrid');
+      const wrap = document.createElement('div');
+      wrap.className = 'preview-wrap';
+      wrap.dataset.index = index;
+
+      const img = document.createElement('img');
+      const reader = new FileReader();
+      reader.onload = e => img.src = e.target.result;
+      reader.readAsDataURL(file);
+
+      const removeBtn = document.createElement('button');
+      removeBtn.className = 'remove-btn';
+      removeBtn.innerHTML = '×';
+      removeBtn.onclick = e => { e.stopPropagation(); removeFile(index, wrap); };
+
+      wrap.appendChild(img);
+      wrap.appendChild(removeBtn);
+      grid.appendChild(wrap);
+    }
+
+    function removeFile(index, wrap) {
+      selectedFiles[index] = null;
+      wrap.remove();
+      const remaining = selectedFiles.filter(f => f !== null);
+      selectedFiles = remaining;
+      document.getElementById('previewGrid').innerHTML = '';
+      selectedFiles.forEach((f, i) => addPreview(f, i));
+      updateCount();
+      document.getElementById('analyzeBtn').disabled = selectedFiles.length === 0;
+    }
+
+    function updateCount() {
+      const n = selectedFiles.filter(f => f !== null).length;
+      document.getElementById('photoCount').textContent = n > 0 ? `${n} photo${n > 1 ? 's' : ''} selected` : '';
+    }
+
+    function resetAll() {
+      selectedFiles = [];
+      document.getElementById('previewGrid').innerHTML = '';
+      document.getElementById('photoCount').textContent = '';
+      document.getElementById('fileInput').value = '';
+      document.getElementById('analyzeBtn').disabled = true;
+      document.getElementById('results').style.display = 'none';
+      document.getElementById('errorMsg').style.display = 'none';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function analyze() {
+      const files = selectedFiles.filter(f => f !== null);
+      if (!files.length) return;
+
+      document.getElementById('analyzeBtn').disabled = true;
+      document.getElementById('spinner').style.display = 'block';
+      document.getElementById('results').style.display = 'none';
+      document.getElementById('errorMsg').style.display = 'none';
+
+      const formData = new FormData();
+      files.forEach(f => formData.append('images', f));
+
+      try {
+        const res = await fetch('/analyze', { method: 'POST', body: formData });
+        const data = await res.json();
+
+        if (data.error) { showError(data.error); return; }
+
+        window._currentListing = data;
+        document.getElementById('res-item').textContent = data.item_name || '—';
+        document.getElementById('res-brand').textContent = data.brand || 'Unknown';
+
+        const condEl = document.getElementById('res-condition');
+        condEl.innerHTML = `<span class="condition-badge condition-${data.condition}">${data.condition}</span>`;
+
+        const featEl = document.getElementById('res-features');
+        featEl.innerHTML = '';
+        (data.features || []).forEach(f => {
+          const tag = document.createElement('span');
+          tag.className = 'feature-tag';
+          tag.textContent = f;
+          featEl.appendChild(tag);
+        });
+
+        document.getElementById('res-price').textContent = `$${data.price_low} – $${data.price_high}`;
+        document.getElementById('res-platform').textContent = data.best_platform || '—';
+        document.getElementById('res-title').textContent = data.listing_title || '—';
+        document.getElementById('res-description').textContent = data.listing_description || '—';
+
+        document.getElementById('results').style.display = 'block';
+        document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+
+      } catch (err) {
+        showError('Something went wrong. Check your API key and try again.');
+      } finally {
+        document.getElementById('spinner').style.display = 'none';
+        document.getElementById('analyzeBtn').disabled = false;
+      }
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('errorMsg');
+      el.textContent = '⚠️ ' + msg;
+      el.style.display = 'block';
+    }
+
+    function copyDescription() {
+      copyText(document.getElementById('res-description').textContent, this);
+    }
+
+    function copyTitle() {
+      copyText(document.getElementById('res-title').textContent);
+    }
+
+    function copyForEbay() {
+      const title = document.getElementById('res-title').textContent;
+      const desc = document.getElementById('res-description').textContent;
+      const price = document.getElementById('res-price').textContent;
+      const condition = document.getElementById('res-condition').innerText;
+      const features = [...document.querySelectorAll('.feature-tag')].map(t => '• ' + t.textContent).join('\n');
+      const text = `TITLE:\n${title}\n\nPRICE RANGE: ${price}\nCONDITION: ${condition}\n\nFEATURES:\n${features}\n\nDESCRIPTION:\n${desc}`;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.querySelector('.ebay-btn');
+        const orig = btn.textContent;
+        btn.textContent = '✅ Copied!';
+        setTimeout(() => btn.textContent = orig, 2000);
+      });
+    }
+
+    function copyText(text) {
+      navigator.clipboard.writeText(text);
+    }
+
+    async function listOnEbay() {
+      const btn = document.getElementById('listEbayBtn');
+      btn.textContent = '⏳ Opening eBay...';
+      btn.disabled = true;
+
+      const d = window._currentListing || {};
+      const listing = {
+        listing_title: document.getElementById('res-title').textContent,
+        listing_description: document.getElementById('res-description').textContent,
+        condition: document.getElementById('res-condition').innerText.trim(),
+        best_platform: document.getElementById('res-platform').textContent,
+        price_low: d.price_low || 0,
+        price_high: d.price_high || 0,
+        brand: d.brand || '',
+        item_type: d.item_type || '',
+        color: d.color || '',
+        size: d.size || '',
+        department: d.department || '',
+        photo_paths: d.photo_paths || [],
+      };
+
+      try {
+        const res = await fetch('/list-on-ebay', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(listing),
+        });
+        const data = await res.json();
+        if (data.error) {
+          alert('Error: ' + data.error);
+          btn.textContent = '🛒 Auto-Draft on eBay';
+          btn.disabled = false;
+        } else {
+          btn.textContent = '✅ Filling eBay Draft...';
+          setTimeout(() => { btn.textContent = '🛒 Auto-Draft on eBay'; btn.disabled = false; }, 5000);
+        }
+      } catch (err) {
+        alert('Could not launch. Make sure the server is running.');
+        btn.textContent = '🛒 Auto-Draft on eBay';
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
